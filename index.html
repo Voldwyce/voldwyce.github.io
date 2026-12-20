@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VOLDWYCE · Software Engineer</title>
+<meta name="description" content="voldwyce, software engineer. Full-stack and AI-assisted tooling." />
+<meta name="theme-color" content="#0a0612" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%230a0612%22/%3E%3Cpath d=%22M7 8l9 17 9-17%22 fill=%22none%22 stroke=%22%23e9dcff%22 stroke-width=%223%22/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#0a0612;--glow:#e9dcff;--txt:#b893ff;--dim:#6b4f9e;--acc:#a371f7;--grid:#2a1d48}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05030a;color:var(--txt);font:22px/1.25 'VT323',monospace;overflow:hidden}
+#bezel{position:fixed;inset:0;padding:clamp(8px,2vw,22px);background:#151021}
+#screen{position:relative;width:100%;height:100%;border-radius:28px;overflow:hidden;
+  background:radial-gradient(120% 90% at 45% 40%,#1c1033 0%,#110a20 60%,var(--bg) 100%);
+  box-shadow:inset 0 0 120px #000,inset 0 0 0 2px #231a36}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+#crt{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px),
+  radial-gradient(75% 75% at 50% 50%,transparent 62%,rgba(0,0,0,.75));animation:fl 5s infinite}
+#roll{position:absolute;left:0;right:0;height:80px;background:var(--acc);opacity:.05;pointer-events:none;animation:roll 7s linear infinite}
+@keyframes fl{0%,61%,63%,100%{opacity:1}62%{opacity:.85}}
+@keyframes roll{from{top:-90px}to{top:100%}}
+#term{position:absolute;inset:0;padding:clamp(18px,4vw,48px) clamp(18px,4vw,48px) 170px;overflow-y:auto;text-shadow:0 0 6px rgba(163,113,247,.7);scrollbar-width:none}
+#term::-webkit-scrollbar{display:none}
+.line{white-space:pre-wrap;word-break:break-word;min-height:1.25em}
+.g{color:var(--glow)} .d{color:var(--dim)} .a{color:var(--acc)}
+a{color:var(--glow);text-decoration:none;border-bottom:1px dashed var(--acc)}
+a:hover,a:focus-visible{background:var(--acc);color:var(--bg);outline:none}
+#title{font-size:clamp(56px,11vw,150px);line-height:.9;color:var(--glow);letter-spacing:.06em;margin:.1em 0 .1em;
+  text-shadow:0 0 10px rgba(233,220,255,.8),0 0 30px rgba(163,113,247,.6)}
+#prompt{display:flex;gap:.5ch;align-items:center}
+#cmd{flex:1;background:transparent;border:0;outline:0;color:var(--glow);font:inherit;caret-color:var(--glow);text-shadow:inherit;min-width:0}
+.cur{display:inline-block;width:.6em;background:var(--glow);animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+#chips{display:flex;flex-wrap:wrap;gap:10px;margin:.8em 0}
+#chips button{font:inherit;color:var(--glow);background:transparent;border:1px solid var(--dim);padding:2px 12px;min-height:44px;cursor:pointer}
+#chips button:hover,#chips button:focus-visible{background:var(--acc);color:var(--bg);outline:none}
+#hud{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:10px clamp(18px,4vw,48px);color:var(--dim);font-size:18px;pointer-events:none}
+@media (max-width:700px){canvas#gl{opacity:.32}html,body{font-size:19px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bezel"><div id="screen">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <main id="term" aria-live="polite">
+    <div id="out"></div>
+    <div id="chips" hidden></div>
+    <label id="prompt" hidden><span class="a">C:\VOLDWYCE&gt;</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command" /></label>
+  </main>
+  <div id="hud"><span>CH1 VOLDWYCE.SYS</span><span>♥ <span id="bpm">72</span> BPM</span></div>
+  <div id="roll"></div><div id="crt"></div>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+{
+// ------------------------------------------------------------------ contenido
+const GH = 'https://github.com/voldwyce';
+const ABOUT = [
+  ['USER', 'voldwyce'],
+  ['ROLE', 'Software Engineer'],
+  ['STUDY', 'Digital Interaction & Multimedia @ UOC'],
+  ['FOCUS', 'full-stack · AI-assisted engineering · automation'],
+  ['LOCATION', 'Spain'],
+];
+const STACK = {
+  LANGUAGES: ['PHP', 'Java', 'C#', 'Lua', 'TypeScript', 'JavaScript', 'Python'],
+  WEB: ['React', 'Astro', 'Tailwind', 'HTML'],
+  DATA: ['Node.js', 'MySQL', 'SQLite', 'Bash'],
+  TOOLS: ['Cloudflare', 'Docker', 'Git', 'Linux', 'VS Code', 'Blender'],
+};
+// Añade aquí tus proyectos (name, desc, url). Sparkloom: pon la url cuando sea público.
+const PROJECTS = [
+  { name: 'sparkloom', desc: 'AI asset & media pipeline · coming soon', url: '' },
+  { name: 'Urfungi', desc: 'Android app: mushroom tracker and social feed (Kotlin)', url: GH + '/Urfungi' },
+  { name: 'Python-Tools', desc: 'Small Python utilities: PDF compression, encryption…', url: GH + '/Python-Tools' },
+];
+const CONTACT = [['GitHub', GH]];   // añade ['YouTube', url], ['Discord', url]
+
+// ------------------------------------------------------------------ terminal
+const out = document.getElementById('out');
+const term = document.getElementById('term');
+const cmd = document.getElementById('cmd');
+const promptEl = document.getElementById('prompt');
+const chips = document.getElementById('chips');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+function line(html = '') { const d = document.createElement('div'); d.className = 'line'; d.innerHTML = html; out.append(d); term.scrollTop = term.scrollHeight; return d; }
+const dots = (k, n = 12) => `<span class="a">&gt;</span> ${esc(k)}<span class="d"> ${'.'.repeat(Math.max(2, n - k.length))} </span>`;
+const link = (t, u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+
+const COMMANDS = {
+  help() {
+    line('<span class="d">available commands:</span>');
+    for (const [c, d] of [['about', 'who is behind this screen'], ['stack', 'tools and languages'], ['projects', 'things I build'], ['contact', 'where to find me'], ['clear', 'wipe the screen']])
+      line(`  <span class="g">${c.padEnd(10)}</span><span class="d">${d}</span>`);
+  },
+  about() { for (const [k, v] of ABOUT) line(dots(k) + `<span class="g">${esc(v)}</span>`); },
+  stack() {
+    line('<span class="d">C:\\VOLDWYCE\\STACK&gt; dir /w</span>');
+    for (const [k, v] of Object.entries(STACK)) line(`<span class="d">[${k}]</span> ` + v.map(x => `<span class="g">${esc(x.toUpperCase())}</span>`).join('  '));
+    line(`<span class="d">${Object.values(STACK).flat().length} file(s)   ∞ bytes free</span>`);
+  },
+  projects() {
+    for (const p of PROJECTS) line(dots(p.name, 14) + (p.url ? link(p.desc, p.url) : `<span class="g">${esc(p.desc)}</span>`));
+    line(`<span class="d">more at</span> ${link('github.com/voldwyce', GH)}`);
+  },
+  contact() { for (const [k, u] of CONTACT) line(dots(k) + link(u.replace(/^https?:\/\//, ''), u)); },
+  clear() { out.innerHTML = ''; },
+};
+
+async function run(raw) {
+  const c = raw.trim().toLowerCase();
+  line(`<span class="a">C:\\VOLDWYCE&gt;</span> <span class="g">${esc(raw)}</span>`);
+  if (!c) return;
+  if (COMMANDS[c]) COMMANDS[c]();
+  else line(`<span class="d">'${esc(c)}' is not recognized. type</span> <span class="g">help</span>`);
+  line('');
+}
+
+chips.innerHTML = ['about', 'stack', 'projects', 'contact', 'help'].map(c => `<button type="button" data-c="${c}">${c}</button>`).join('');
+chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) run(b.dataset.c); });
+cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { run(cmd.value); cmd.value = ''; } });
+term.addEventListener('click', e => { if (!e.target.closest('a,button')) cmd.focus({ preventScroll: true }); });
+
+async function boot() {
+  for (const t of ['<span class="d">VOLDWYCE BIOS v2.6 · (C) 2026</span>', '<span class="d">MEMORY TEST ........................ 640K OK</span>', '<span class="a">&gt;</span> BOOTING VOLDWYCE.SYS .............. <span class="g">OK</span>']) { line(t); await sleep(260); }
+  const h = document.createElement('div'); h.id = 'title'; h.textContent = 'VOLDWYCE'; out.append(h);
+  line('<span class="g">SOFTWARE ENGINEER <span class="a">·</span> FULL-STACK <span class="a">·</span> AI TOOLING</span>');
+  line(''); await sleep(300);
+  COMMANDS.about(); line('');
+  line('<span class="d">type a command or tap one below.</span>');
+  chips.hidden = false; promptEl.hidden = false; cmd.focus({ preventScroll: true });
+}
+boot();
+
+// ------------------------------------------------------------------ escena vectorial (three.js)
+const THREE = await import('three');
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(0, 0, 9);
+const purple = new THREE.Color('#a371f7'), glow = new THREE.Color('#e9dcff');
+const lineMat = (c, o) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
+
+const group = new THREE.Group(); scene.add(group);
+const ico = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.6, 1)), lineMat(glow, .55));
+const ico2 = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.62, 1)), lineMat(purple, .35));
+group.add(ico, ico2);
+// Lissajous 3D alrededor
+const N = 600, lp = new Float32Array(N * 3);
+const liss = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(lp, 3)), lineMat(purple, .6));
+group.add(liss);
+// electrocardiograma abajo
+const EN = 400, ep = new Float32Array(EN * 3);
+const ecg = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(ep, 3)), lineMat(glow, .55));
+scene.add(ecg);
+const beat = u => { const g = (c, w, a) => a * Math.exp(-(((u - c) / w) ** 2)); return g(.18, .035, .1) - g(.33, .012, .09) + g(.36, .012, .62) - g(.39, .014, .2) + g(.62, .06, .16); };
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const wide = w > 900;
+  group.position.set(wide ? 3.2 : 0, wide ? 0.6 : 1.6, wide ? 0 : -3);
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
+
+let t0 = performance.now();
+function frame(now) {
+  const t = (now - t0) / 1000;
+  ico.rotation.set(t * .21, t * .33, 0); ico2.rotation.copy(ico.rotation);
+  for (let i = 0; i < N; i++) {
+    const s = i / (N - 1) * Math.PI * 2;
+    lp[i * 3] = 2.6 * Math.sin(3 * s + t * .7); lp[i * 3 + 1] = 2.1 * Math.sin(2 * s); lp[i * 3 + 2] = 1.2 * Math.cos(5 * s + t * .3);
+  }
+  liss.geometry.attributes.position.needsUpdate = true;
+  const span = camera.aspect * 7.4, sweep = (t * .45) % 1;
+  for (let i = 0; i < EN; i++) {
+    const x = i / (EN - 1);
+    ep[i * 3] = (x - .5) * span; ep[i * 3 + 1] = -2.85 + beat((x * 3.2) % 1) * 0.9 * (x < sweep ? 1 : .25); ep[i * 3 + 2] = 0;
+  }
+  ecg.geometry.attributes.position.needsUpdate = true;
+  renderer.render(scene, camera);
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
